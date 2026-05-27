@@ -1,6 +1,11 @@
 import Link from "next/link";
+
+import BookDetailActions from "@/components/BookDetailActions";
+import { transformVolume } from "@/lib/books/transform";
+import type { GoogleBooksVolume } from "@/types/books";
+
 interface BookPageProps {
-  params:Promise< {
+  params: Promise<{
     id: string;
   }>;
 }
@@ -8,57 +13,52 @@ interface BookPageProps {
 async function getBook(id: string) {
   try {
     const response = await fetch(
-      `http://localhost:3000/api/books/${encodeURIComponent(id)}`,
+      `https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(id)}?key=${process.env.GOOGLE_BOOKS_API_KEY}`,
       {
         cache: "no-store",
       }
     );
 
-    const data = await response.json();
+    if (!response.ok) {
+      return null;
+    }
 
-    console.log("BOOK DATA:", data);
-
-    return data;
+    return response.json() as Promise<GoogleBooksVolume>;
   } catch (error) {
-    console.error("Frontend fetch error:", error);
-
+    console.error("Book fetch error:", error);
     return null;
   }
 }
-    
+
 export default async function BookPage({
   params,
 }: BookPageProps) {
-  const { id } = await params;  
-  console.log("BOOK ID:", id);
-  const book = await getBook(id);
-  console.log("BOOK RESPONSE:", book);
+  const { id } = await params;
+  const volume = await getBook(id);
 
-  // FALLBACK UI
-  if (!book || !book.volumeInfo) {
+  if (!volume?.volumeInfo) {
     return (
-      <main className="min-h-screen bg-[#fdf9f3] flex items-center justify-center px-8">
-        <div className="text-center space-y-4">
-          <h1 className="text-4xl font-serif text-[#2d1e15]">
+      <main className="flex min-h-screen items-center justify-center bg-[#f7ecde] px-4">
+        <div className="rounded-3xl border border-[#d8b893]/55 bg-[#fff7ee]/70 p-8 text-center">
+          <h1 className="font-serif text-3xl text-[#2d1e15]">
             Book not found
           </h1>
-
-          <p className="text-slate-600">
-            We couldn’t load this book right now.
+          <p className="mt-2 text-sm text-[#6f5241]">
+            We could not load this book right now.
           </p>
-
-          <a
-            href="/"
-            className="inline-block mt-4 px-6 py-3 bg-[#3d2b1f] text-white rounded-2xl hover:bg-[#523a2a] transition"
+          <Link
+            href="/store"
+            className="mt-4 inline-flex rounded-full bg-[#3d281d] px-5 py-2 text-sm font-medium text-[#fdf4ea]"
           >
-            Return Home
-          </a>
+            Back to store
+          </Link>
         </div>
       </main>
     );
   }
 
-  const info = book.volumeInfo;
+  const book = transformVolume(volume);
+  const info = volume.volumeInfo;
   const category =
   info.categories?.[0] || "fiction";
 
@@ -76,45 +76,40 @@ const recommendationsData =
 const recommendations =
   recommendationsData.items || [];
   return (
-    <main className="min-h-screen bg-[#fdf9f3] px-8 py-16">
-      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-16">
-
-        {/* BOOK COVER */}
-        <div>
-          <div className="rounded-3xl overflow-hidden shadow-2xl border border-orange-100 bg-white">
-            <img
-              src={
-                info.imageLinks?.extraLarge ||
-                info.imageLinks?.large ||
-                info.imageLinks?.medium ||
-                info.imageLinks?.thumbnail?.replace(
-                  "http://",
-                  "https://"
-                ) ||
-                "https://placehold.co/600x900"
-              }
-              alt={info.title}
-              className="w-full object-cover"
-            />
-          </div>
+    <main className="min-h-screen bg-[#f7ecde] px-4 py-12 md:px-8 md:py-16">
+      <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:gap-14">
+        <div className="rounded-[1.75rem] border border-[#d7b590]/60 bg-[#fff7ee]/70 p-4 shadow-[0_20px_48px_rgba(74,43,22,0.11)]">
+          <img
+            src={
+              book.coverUrl ||
+              "https://placehold.co/600x900"
+            }
+            alt={book.title}
+            className="w-full rounded-[1.25rem] border border-[#e2c6a7] object-cover"
+          />
         </div>
 
-        {/* BOOK INFO */}
         <div className="space-y-6">
           <div>
-            <p className="uppercase tracking-[0.2em] text-xs font-bold text-[#c2784e] mb-3">
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#986543]">
               Literary Collection
             </p>
 
-            <h1 className="text-5xl font-serif text-[#2d1e15] leading-tight">
-              {info.title}
+            <h1 className="font-serif text-4xl leading-tight text-[#2d1e15] md:text-5xl">
+              {book.title}
             </h1>
 
-            {info.authors && (
-              <p className="mt-4 text-lg text-[#6b4d3a]">
-                by {info.authors.join(", ")}
+            {book.authors.length > 0 && (
+              <p className="mt-3 text-lg text-[#6b4d3a] md:text-xl">
+                by {book.authors.join(", ")}
               </p>
             )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full bg-[#4b3124] px-3 py-1 text-xs text-[#f7ead8]">
+              {book.isEbook ? "ebook" : "physical"}
+            </span>
           </div>
 
           {/* RATINGS */}
@@ -154,16 +149,17 @@ const recommendations =
             />
           )}
 
-          {/* ACTIONS */}
-          <div className="flex gap-4 pt-6">
-            <button className="px-8 py-4 bg-[#3d2b1f] text-white rounded-2xl font-medium hover:bg-[#523a2a] transition shadow-lg">
-              Add to Cart
-            </button>
-
-            <button className="px-8 py-4 border border-[#3d2b1f]/20 rounded-2xl font-medium hover:bg-white transition">
-              Add to Wishlist
-            </button>
-          </div>
+          <BookDetailActions
+            book={{
+              id: book.id,
+              title: book.title,
+              authors: book.authors,
+              coverUrl: book.coverUrl,
+              isEbook: book.isEbook,
+              retailPrice: book.retailPrice,
+              listPrice: book.listPrice,
+            }}
+          />
 
           {/* EXTRA INFO */}
           <div className="pt-8 border-t border-orange-100 grid grid-cols-2 gap-6 text-sm">

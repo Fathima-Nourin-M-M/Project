@@ -39,6 +39,8 @@ export default function MarketplacePage() {
 
   const [listings, setListings] =
     useState<Listing[]>([]);
+  const [isLoading, setIsLoading] =
+    useState(true);
 
   const [selectedCategory, setSelectedCategory] =
     useState("All");
@@ -77,36 +79,83 @@ export default function MarketplacePage() {
       if (error) {
 
         console.error(error);
+        setIsLoading(false);
 
         return;
       }
 
       setListings(data || []);
+      setIsLoading(false);
     }
 
     fetchListings();
 
   }, []);
 
+  const filteredListings =
+    listings
+      .filter((listing) => {
+        const categoryMatch =
+          selectedCategory === "All" ||
+          listing.categories?.some((category) =>
+            category
+              .toLowerCase()
+              .includes(selectedCategory.toLowerCase())
+          );
+
+        const conditionMatch =
+          selectedCondition === "All" ||
+          listing.condition === selectedCondition;
+
+        const tagMatch =
+          selectedTags.length === 0 ||
+          selectedTags.every((tag) =>
+            listing.tags?.includes(tag)
+          );
+
+        return (
+          categoryMatch &&
+          conditionMatch &&
+          tagMatch
+        );
+      })
+      .sort((a, b) => {
+        if (sortBy === "Lowest Price") {
+          return (
+            Number(a.price) - Number(b.price)
+          );
+        }
+
+        if (sortBy === "Highest Price") {
+          return (
+            Number(b.price) - Number(a.price)
+          );
+        }
+
+        return (
+          new Date(b.created_at).getTime() -
+          new Date(a.created_at).getTime()
+        );
+      });
+
   return (
-    <main className="min-h-screen bg-[#fdf9f3] px-8 py-16">
-
-      <div className="max-w-7xl mx-auto">
-
-        {/* HEADER */}
-        <div className="mb-12">
-
-          <p className="uppercase tracking-[0.2em] text-xs font-bold text-[#c2784e] mb-3">
+    <main className="min-h-screen bg-[#f7ecde] px-4 py-12 md:px-8 md:py-16">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-10 overflow-hidden rounded-[2rem] border border-[#d8b792]/60 bg-gradient-to-br from-[#f8ead8] via-[#f3e1c9] to-[#e0c29f] p-8 shadow-[0_24px_60px_rgba(74,43,22,0.13)] md:p-12">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#986543]">
             Community Marketplace
           </p>
-
-          <h1 className="text-5xl font-serif text-[#2d1e15]">
-            Literary Marketplace
+          <h1 className="font-serif text-4xl text-[#2d1e15] sm:text-5xl">
+            Discover preloved literary treasures
           </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#614737] md:text-base">
+            Wander through reader listings, curated tags, and hidden finds from the community.
+          </p>
         </div>
 
         {/* FILTERS */}
-        <div className="flex flex-wrap gap-4 mb-10">
+        <div className="mb-10 rounded-3xl border border-[#d8b792]/55 bg-[#fff7ee]/80 p-5 md:p-6">
+          <div className="flex flex-wrap gap-3">
 
           {/* CATEGORY */}
           <select
@@ -116,7 +165,7 @@ export default function MarketplacePage() {
                 e.target.value
               )
             }
-            className="px-4 py-3 rounded-xl border border-orange-100 bg-white"
+            className="rounded-xl border border-[#ddbea0] bg-[#fffdf9] px-4 py-3 text-sm text-[#533a2a]"
           >
             <option>All</option>
 
@@ -145,7 +194,7 @@ export default function MarketplacePage() {
                 e.target.value
               )
             }
-            className="px-4 py-3 rounded-xl border border-orange-100 bg-white"
+            className="rounded-xl border border-[#ddbea0] bg-[#fffdf9] px-4 py-3 text-sm text-[#533a2a]"
           >
             <option>All</option>
 
@@ -174,7 +223,7 @@ export default function MarketplacePage() {
                 e.target.value
               )
             }
-            className="px-4 py-3 rounded-xl border border-orange-100 bg-white"
+            className="rounded-xl border border-[#ddbea0] bg-[#fffdf9] px-4 py-3 text-sm text-[#533a2a]"
           >
             <option>
               Newest
@@ -190,13 +239,13 @@ export default function MarketplacePage() {
           </select>
 
           {/* TAG FILTERS */}
-          <div className="w-full">
-
-            <p className="text-sm font-medium text-[#2d1e15] mb-3">
+          </div>
+          <div className="mt-4 w-full">
+            <p className="mb-2 text-sm font-medium text-[#2d1e15]">
               Discovery Tags
             </p>
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2">
 
               {allTags.map((tag) => {
 
@@ -228,10 +277,10 @@ export default function MarketplacePage() {
                         ]);
                       }
                     }}
-                    className={`px-4 py-2 rounded-full border transition text-sm ${
+                    className={`rounded-full border px-3 py-1.5 text-xs transition md:text-sm ${
                       active
-                        ? "bg-[#3d2b1f] text-white border-[#3d2b1f]"
-                        : "bg-white border-orange-100 text-[#6b4d3a]"
+                        ? "border-[#3d2b1f] bg-[#3d2b1f] text-[#f7ead8]"
+                        : "border-[#d9b28b] bg-[#fff4e7] text-[#6b4d3a]"
                     }`}
                   >
                     {tag}
@@ -243,99 +292,33 @@ export default function MarketplacePage() {
         </div>
 
         {/* LISTINGS */}
-        {listings.length === 0 ? (
-
-          <div className="text-slate-500 text-lg">
-            No listings yet.
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div key={idx} className="animate-pulse overflow-hidden rounded-3xl border border-[#dfc3a2] bg-[#fff7ee]/85 p-4">
+                <div className="aspect-[3/4] rounded-2xl bg-[#ead7c4]" />
+                <div className="mt-4 h-4 w-3/4 rounded bg-[#ead7c4]" />
+                <div className="mt-2 h-3 w-1/2 rounded bg-[#ead7c4]" />
+              </div>
+            ))}
           </div>
-
+        ) : listings.length === 0 ? (
+          <div className="rounded-3xl border border-[#d8b893]/55 bg-[#fff7ee]/70 p-8 text-[#5f4637]">
+            <p className="font-serif text-2xl text-[#2b1c14]">No listings yet.</p>
+            <p className="mt-2 text-sm">Community listings will appear here once readers start selling.</p>
+          </div>
+        ) : filteredListings.length === 0 ? (
+          <div className="rounded-3xl border border-[#d8b893]/55 bg-[#fff7ee]/70 p-8 text-[#5f4637]">
+            <p className="font-serif text-2xl text-[#2b1c14]">No matches for these filters.</p>
+            <p className="mt-2 text-sm">Try clearing a few filters to explore more shelves.</p>
+          </div>
         ) : (
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-
-            {listings
-
-              .filter((listing) => {
-
-                const categoryMatch =
-
-                  selectedCategory === "All" ||
-
-                  listing.categories?.some(
-                    (category) =>
-                      category
-                        .toLowerCase()
-                        .includes(
-                          selectedCategory.toLowerCase()
-                        )
-                  );
-
-                const conditionMatch =
-
-                  selectedCondition === "All" ||
-
-                  listing.condition ===
-                    selectedCondition;
-
-                const tagMatch =
-
-                  selectedTags.length === 0 ||
-
-                  selectedTags.every(
-                    (tag) =>
-                      listing.tags?.includes(
-                        tag
-                      )
-                  );
-
-                return (
-                  categoryMatch &&
-                  conditionMatch &&
-                  tagMatch
-                );
-              })
-
-              .sort((a, b) => {
-
-                if (
-                  sortBy ===
-                  "Lowest Price"
-                ) {
-
-                  return (
-                    Number(a.price) -
-                    Number(b.price)
-                  );
-                }
-
-                if (
-                  sortBy ===
-                  "Highest Price"
-                ) {
-
-                  return (
-                    Number(b.price) -
-                    Number(a.price)
-                  );
-                }
-
-                return (
-                  new Date(
-                    b.created_at
-                  ).getTime() -
-
-                  new Date(
-                    a.created_at
-                  ).getTime()
-                );
-              })
-
-              .map((listing) => (
-
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {filteredListings.map((listing) => (
                 <Link
                   href={`/marketplace/${listing.id}`}
                   key={listing.id}
-                  className="bg-white rounded-3xl shadow-lg border border-orange-100 overflow-hidden block hover:-translate-y-1 hover:shadow-2xl transition"
+                  className="group block overflow-hidden rounded-3xl border border-[#d8b48e]/60 bg-[#fff8ef] shadow-[0_12px_34px_rgba(74,43,22,0.1)] transition hover:-translate-y-0.5 hover:shadow-[0_20px_44px_rgba(74,43,22,0.14)]"
                 >
 
                   <img
@@ -344,15 +327,15 @@ export default function MarketplacePage() {
                       "https://placehold.co/300x450"
                     }
                     alt={listing.title}
-                    className="w-full aspect-[3/4] object-cover"
+                    className="aspect-[3/4] w-full object-cover transition duration-500 group-hover:scale-[1.02]"
                   />
 
-                  <div className="p-5 space-y-3">
+                  <div className="space-y-3 p-5">
 
                     {/* EBOOK BADGE */}
                     {listing.is_ebook && (
 
-                      <div className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs w-fit">
+                      <div className="w-fit rounded-full border border-[#8ab39a] bg-[#e9f5eb] px-2 py-1 text-xs text-[#3b6e50]">
                         Ebook
                       </div>
                     )}
@@ -361,35 +344,34 @@ export default function MarketplacePage() {
                       {listing.title}
                     </h2>
 
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-[#6d5242]">
                       {listing.authors?.join(", ")}
                     </p>
 
                     {/* PRICE + CONDITION */}
                     <div className="flex items-center justify-between">
 
-                      <span className="text-[#c2784e] font-semibold">
+                      <span className="font-semibold text-[#8a5a3b]">
                         ₹{listing.price}
                       </span>
 
-                      <span className="text-xs px-2 py-1 bg-[#f3ebe2] rounded-full text-[#6b4d3a]">
+                      <span className="rounded-full border border-[#d4b18d] bg-[#fff3e4] px-2 py-1 text-xs text-[#6b4d3a]">
                         {listing.condition}
                       </span>
                     </div>
 
                     {/* NOTES */}
-                    <p className="text-sm text-slate-500 line-clamp-3">
+                    <p className="line-clamp-2 text-sm text-[#745948]">
                       {listing.notes}
                     </p>
 
                     {/* SELLER */}
-                    <div className="pt-2 border-t border-orange-50">
-
-                      <p className="text-xs uppercase tracking-[0.15em] text-[#c2784e] mb-1">
+                    <div className="border-t border-[#ecd9c4] pt-2">
+                      <p className="mb-1 text-[11px] uppercase tracking-[0.15em] text-[#a16d47]">
                         Seller
                       </p>
 
-                      <p className="text-sm text-[#2d1e15] font-medium">
+                      <p className="text-sm font-medium text-[#2d1e15]">
                         {listing.seller_name ||
                           "Anonymous Reader"}
                       </p>
@@ -401,10 +383,7 @@ export default function MarketplacePage() {
                       {listing.tags?.map(
                         (tag) => (
 
-                          <span
-                            key={tag}
-                            className="px-2 py-1 bg-[#3d2b1f] text-white rounded-full text-xs"
-                          >
+                          <span key={tag} className="rounded-full bg-[#4b3124] px-2 py-1 text-xs text-[#f7ead8]">
                             {tag}
                           </span>
                         )
@@ -417,10 +396,7 @@ export default function MarketplacePage() {
                       {listing.categories?.map(
                         (category) => (
 
-                          <span
-                            key={category}
-                            className="px-2 py-1 bg-orange-100 text-[#a35e36] rounded-full text-xs"
-                          >
+                          <span key={category} className="rounded-full border border-[#d9b28b] bg-[#fff2e2] px-2 py-1 text-xs text-[#8b5d3e]">
                             {category}
                           </span>
                         )
@@ -428,7 +404,7 @@ export default function MarketplacePage() {
                     </div>
                   </div>
                 </Link>
-              ))}
+            ))}
           </div>
         )}
       </div>

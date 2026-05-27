@@ -1,142 +1,158 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { useUser } from "@/hooks/useUser";
 
 import { supabase } from "@/lib/supabase";
 
 export default function Navbar() {
-
   const { user } = useUser();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const primaryLinks = [
+    { href: "/discover", label: "Discover" },
+    { href: "/store", label: "Store" },
+    { href: "/marketplace", label: "Marketplace" },
+    { href: "/search", label: "Search" },
+  ];
+
+  const memberLinks = user
+    ? [
+        { href: "/library", label: "Library" },
+        { href: "/orders", label: "Orders" },
+        { href: "/wishlist", label: "Wishlist" },
+      ]
+    : [];
 
   return (
-    <header className="sticky top-0 z-50 bg-[#fdf9f3]/90 backdrop-blur-xl border-b border-orange-100">
-
-      <div className="max-w-7xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between">
-
-        {/* BRANDING */}
-        <Link
-          href="/"
-          className="flex items-center gap-4 shrink-0"
-        >
-
+    <header className="sticky top-0 z-50 border-b border-[#d4b58f]/45 bg-[#f9efe2]/85 backdrop-blur-xl">
+      <div className="mx-auto max-w-7xl px-4 py-3 md:px-8">
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/" className="flex min-w-0 items-center gap-3">
           <img
             src="/logo.png"
             alt="The Reading Room"
-            className="w-12 h-12 object-contain rounded-xl"
+            className="h-11 w-11 rounded-xl object-contain shadow-sm"
           />
-
-          <div className="hidden sm:block">
-
-            <h1 className="text-2xl font-serif text-[#2d1e15] leading-none">
+          <div className="min-w-0">
+            <h1 className="truncate font-serif text-xl leading-none text-[#2b1c14] md:text-2xl">
               The Reading Room
             </h1>
-
-            <p className="text-[10px] md:text-xs tracking-[0.2em] uppercase text-[#a67c52] mt-1">
-              Curated Literary Marketplace
+            <p className="mt-1 hidden text-[10px] uppercase tracking-[0.26em] text-[#9c7148] sm:block">
+              Curated Literary Sanctuary
             </p>
           </div>
         </Link>
 
-        {/* NAVIGATION */}
-        <nav className="flex items-center gap-3 md:gap-6 text-sm font-medium text-[#2d1e15] flex-wrap justify-end">
+        <div className="hidden items-center gap-2 lg:flex">
+          <nav className="flex items-center gap-1 rounded-full border border-[#dfc3a2] bg-[#fff8ef]/90 px-2 py-1">
+            {primaryLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="rounded-full px-4 py-2 text-sm text-[#4e3427] transition hover:bg-[#f4e4d0] hover:text-[#2b1c14]"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
 
-          <Link
-            href="/discover"
-            className="hover:text-[#c2784e] transition"
-          >
-            Discover
-          </Link>
-
-          <Link
-            href="/store"
-            className="hover:text-[#c2784e] transition"
-          >
-            Store
-          </Link>
-
-          <Link
-            href="/marketplace"
-            className="hover:text-[#c2784e] transition"
-          >
-            Marketplace
-          </Link>
-
-          <Link
-            href="/search"
-            className="hover:text-[#c2784e] transition"
-          >
-            Search
-          </Link>
-
-          <Link
-            href="/wishlist"
-            className="hover:text-[#c2784e] transition"
-          >
-            Wishlist
-          </Link>
+          {user && (
+            <nav className="flex items-center gap-1 rounded-full border border-[#dfc3a2] bg-[#fff8ef]/75 px-2 py-1">
+              {memberLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="rounded-full px-3 py-2 text-sm text-[#6a4a35] transition hover:bg-[#f4e4d0] hover:text-[#2b1c14]"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          )}
 
           {user ? (
-
-            <>
-
-              <Link
-                href="/library"
-                className="hover:text-[#c2784e] transition"
-              >
-                Library
-              </Link>
-
-              <Link
-                href="/orders"
-                className="hover:text-[#c2784e] transition"
-              >
-                Orders
-              </Link>
-
-              <Link
-                href="/notifications"
-                className="hover:text-[#c2784e] transition"
-              >
-                Notifications
-              </Link>
-
-              <button
-                onClick={async () => {
-
-                  await supabase.auth
-                    .signOut();
-
-                  window.location.href =
-                    "/";
-                }}
-                className="px-4 py-2 bg-[#3d2b1f] hover:bg-[#523a2a] text-white rounded-xl transition shadow-sm"
-              >
-                Logout
-              </button>
-            </>
-
+            <button
+              onClick={async () => {
+                await supabase.auth.signOut();
+                window.location.href = "/";
+              }}
+              className="rounded-full bg-[#3d281d] px-5 py-2 text-sm font-medium text-[#fdf4ea] shadow-sm transition hover:bg-[#553727]"
+            >
+              Logout
+            </button>
           ) : (
-
             <>
-
               <Link
                 href="/login"
-                className="hover:text-[#c2784e] transition"
+                className="rounded-full px-4 py-2 text-sm text-[#4e3427] transition hover:bg-[#f4e4d0]"
               >
                 Login
               </Link>
-
               <Link
                 href="/signup"
-                className="px-4 py-2 bg-[#3d2b1f] hover:bg-[#523a2a] text-white rounded-xl transition shadow-sm"
+                className="rounded-full bg-[#3d281d] px-5 py-2 text-sm font-medium text-[#fdf4ea] shadow-sm transition hover:bg-[#553727]"
               >
-                Sign Up
+                Join
               </Link>
             </>
           )}
-        </nav>
+        </div>
+
+        <button
+          onClick={() => setIsMenuOpen((current) => !current)}
+          className="rounded-xl border border-[#dfc3a2] bg-[#fff8ef] px-3 py-2 text-sm font-medium text-[#4e3427] transition hover:bg-[#f4e4d0] lg:hidden"
+          aria-label="Toggle menu"
+        >
+          Menu
+        </button>
+      </div>
+
+        {isMenuOpen && (
+          <div className="mt-3 rounded-2xl border border-[#dfc3a2] bg-[#fff8ef]/95 p-3 shadow-sm lg:hidden">
+            <nav className="grid grid-cols-2 gap-2 text-sm">
+              {primaryLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setIsMenuOpen(false)}
+                  className="rounded-xl px-3 py-2 text-[#4e3427] transition hover:bg-[#f4e4d0]"
+                >
+                  {link.label}
+                </Link>
+              ))}
+              {memberLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setIsMenuOpen(false)}
+                  className="rounded-xl px-3 py-2 text-[#4e3427] transition hover:bg-[#f4e4d0]"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="mt-3 border-t border-[#ead8c2] pt-3">
+              <button
+                onClick={async () => {
+                  if (user) {
+                    await supabase.auth.signOut();
+                    window.location.href = "/";
+                    return;
+                  }
+                  setIsMenuOpen(false);
+                  window.location.href = "/login";
+                }}
+                className="w-full rounded-xl bg-[#3d281d] px-4 py-2 text-sm font-medium text-[#fdf4ea] transition hover:bg-[#553727]"
+              >
+                {user ? "Logout" : "Go to Login"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

@@ -1,230 +1,143 @@
 "use client";
 
-import { useEffect, useState }
-from "react";
+import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
-interface Listing {
-
-  id: string;
-
-  title: string;
-
-  authors: string[];
-
-  image: string;
-
-  categories: string[];
-
-  condition: string;
-
-  price: string;
-
-  notes: string;
-
-  createdAt: string;
-}
+import {
+  getWishlist,
+  getWishlistHref,
+  removeFromWishlist,
+  type WishlistItem,
+} from "@/lib/wishlist";
 
 export default function WishlistPage() {
-
-  const [wishlist,
-  setWishlist] =
-    useState<Listing[]>([]);
+  const [wishlist, setWishlist] =
+    useState<WishlistItem[]>([]);
 
   useEffect(() => {
-
-    const storedWishlist =
-      JSON.parse(
-        localStorage.getItem(
-          "wishlist"
-        ) || "[]"
-      );
-
-    setWishlist(
-      storedWishlist
-    );
-
+    setWishlist(getWishlist());
   }, []);
 
-  function removeFromWishlist(
-    id: string
-  ) {
-
-    const updated =
-      wishlist.filter(
-        (item) =>
-          item.id !== id
-      );
-
+  function removeItem(id: string) {
+    const updated = removeFromWishlist(id);
     setWishlist(updated);
-
-    localStorage.setItem(
-      "wishlist",
-      JSON.stringify(updated)
-    );
   }
 
-  function addToCart(
-    listing: Listing
-  ) {
+  function addToCart(item: WishlistItem) {
+    const existingCart = JSON.parse(
+      localStorage.getItem("cart") || "[]"
+    );
 
-    const existingCart =
-      JSON.parse(
-        localStorage.getItem(
-          "cart"
-        ) || "[]"
-      );
-
-    const alreadyExists =
-      existingCart.find(
-        (item: any) =>
-          item.id === listing.id
-      );
+    const alreadyExists = existingCart.find(
+      (entry: { id: string }) => entry.id === item.id
+    );
 
     if (alreadyExists) {
-
-      alert(
-        "Already in cart"
-      );
-
+      alert("Already in cart");
       return;
     }
 
     existingCart.push({
-
-      id: listing.id,
-
-      title:
-        listing.title,
-
-      image:
-        listing.image,
-
-      price:
-        listing.price,
-
-      type:
-        "physical",
+      id: item.id,
+      title: item.title,
+      image: item.image,
+      price: item.price ?? "0",
+      type: item.productType === "ebook" ? "ebook" : "physical",
+      seller_id: item.source === "marketplace" ? item.id : null,
     });
 
     localStorage.setItem(
       "cart",
-      JSON.stringify(
-        existingCart
-      )
+      JSON.stringify(existingCart)
     );
 
-    alert(
-      "Added to cart!"
-    );
+    alert("Added to cart!");
   }
 
   return (
-    <main className="min-h-screen bg-[#fdf9f3] px-8 py-16">
-
-      <div className="max-w-7xl mx-auto">
-
-        <div className="mb-12">
-
-          <p className="uppercase tracking-[0.2em] text-xs font-bold text-[#c2784e] mb-3">
+    <main className="min-h-screen bg-[#f7ecde] px-4 py-12 md:px-8 md:py-16">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-10 overflow-hidden rounded-[2rem] border border-[#d8b792]/60 bg-gradient-to-br from-[#f8ead8] via-[#f3e1c9] to-[#e0c29f] p-8 shadow-[0_24px_60px_rgba(74,43,22,0.13)] md:p-12">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#986543]">
             Personal Library
           </p>
-
-          <h1 className="text-5xl font-serif text-[#2d1e15]">
+          <h1 className="font-serif text-4xl text-[#2d1e15] sm:text-5xl">
             Your Wishlist
           </h1>
         </div>
 
         {wishlist.length === 0 ? (
-
-          <div className="text-slate-500 text-lg">
-            Your wishlist is empty.
+          <div className="rounded-3xl border border-[#d8b893]/55 bg-[#fff7ee]/70 p-8 text-[#5f4637]">
+            <p className="font-serif text-2xl text-[#2b1c14]">
+              Your wishlist is empty.
+            </p>
+            <Link
+              href="/store"
+              className="mt-4 inline-flex rounded-full bg-[#3d281d] px-5 py-2 text-sm font-medium text-[#fdf4ea]"
+            >
+              Browse the store
+            </Link>
           </div>
-
         ) : (
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-
-            {wishlist.map(
-              (listing) => (
-
-                <div
-                  key={listing.id}
-                  className="bg-white rounded-3xl shadow-lg border border-orange-100 overflow-hidden"
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {wishlist.map((item) => (
+              <div
+                key={item.id}
+                className="overflow-hidden rounded-3xl border border-[#d8b48e]/60 bg-[#fff8ef] shadow-[0_12px_34px_rgba(74,43,22,0.1)]"
+              >
+                <Link
+                  href={getWishlistHref(item)}
+                  className="block transition hover:opacity-95"
                 >
+                  <img
+                    src={
+                      item.image ||
+                      "https://placehold.co/300x450"
+                    }
+                    alt={item.title}
+                    className="aspect-[3/4] w-full object-cover"
+                  />
+                </Link>
 
-                  <Link
-                    href={`/marketplace/${listing.id}`}
-                    className="block hover:opacity-95 transition"
-                  >
+                <div className="space-y-3 p-5">
+                  <div>
+                    <span className="rounded-full bg-[#4b3124] px-2 py-1 text-xs text-[#f7ead8]">
+                      {item.productType}
+                    </span>
+                    <h2 className="mt-3 font-serif text-xl text-[#2d1e15]">
+                      {item.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-[#6d5242]">
+                      {item.authors?.join(", ")}
+                    </p>
+                  </div>
 
-                    <img
-                      src={
-                        listing.image ||
-                        "https://placehold.co/300x450"
-                      }
-                      alt={listing.title}
-                      className="w-full aspect-[3/4] object-cover"
-                    />
+                  {item.price && (
+                    <p className="font-semibold text-[#8a5a3b]">
+                      {item.price}
+                    </p>
+                  )}
 
-                  </Link>
-
-                  <div className="p-5 space-y-4">
-
-                    <div>
-
-                      <h2 className="font-serif text-xl text-[#2d1e15]">
-                        {listing.title}
-                      </h2>
-
-                      <p className="text-sm text-slate-600 mt-2">
-                        {listing.authors?.join(", ")}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-
-                      <span className="text-[#c2784e] font-semibold">
-                        ₹{listing.price}
-                      </span>
-
-                      <span className="text-xs px-2 py-1 bg-[#f3ebe2] rounded-full text-[#6b4d3a]">
-
-                        {listing.condition}
-
-                      </span>
-                    </div>
-
-                    {/* ACTIONS */}
-                    <div className="flex flex-col gap-3 pt-2">
-
-                      <button
-                        onClick={() =>
-                          addToCart(
-                            listing
-                          )
-                        }
-                        className="w-full py-3 bg-[#3d2b1f] text-white rounded-2xl"
-                      >
-                        Add to Cart
-                      </button>
-
-                      <button
-                        onClick={() =>
-                          removeFromWishlist(
-                            listing.id
-                          )
-                        }
-                        className="w-full py-3 bg-red-100 text-red-700 rounded-2xl"
-                      >
-                        Remove
-                      </button>
-                    </div>
+                  <div className="flex flex-col gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => addToCart(item)}
+                      className="w-full rounded-2xl bg-[#3d281d] py-2.5 text-sm font-medium text-[#fdf4ea]"
+                    >
+                      Add to Cart
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.id)}
+                      className="w-full rounded-2xl border border-[#efc1b8] bg-[#fae7e2] py-2.5 text-sm font-medium text-[#9d4a3c]"
+                    >
+                      Remove
+                    </button>
                   </div>
                 </div>
-              )
-            )}
+              </div>
+            ))}
           </div>
         )}
       </div>

@@ -12,6 +12,8 @@ import {
 import { useUser }
 from "@/hooks/useUser";
 
+import WishlistButton from "@/components/WishlistButton";
+
 interface Listing {
 
   id: string;
@@ -285,76 +287,123 @@ export default function MarketplaceListingPage() {
   if (!listing) {
 
     return (
-      <main className="min-h-screen bg-[#fdf9f3] flex items-center justify-center">
-
-        <div className="text-center">
-
-          <h1 className="text-4xl font-serif text-[#2d1e15]">
+      <main className="min-h-screen bg-[#f7ecde] flex items-center justify-center px-4">
+        <div className="rounded-3xl border border-[#d8b893]/55 bg-[#fff7ee]/70 p-8 text-center">
+          <h1 className="font-serif text-3xl text-[#2d1e15] md:text-4xl">
             Listing not found
           </h1>
+          <button
+            onClick={() => router.push("/marketplace")}
+            className="mt-4 rounded-full bg-[#3d281d] px-5 py-2 text-sm font-medium text-[#fdf4ea]"
+          >
+            Back to marketplace
+          </button>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#fdf9f3] px-8 py-16">
+    <main className="min-h-screen bg-[#f7ecde] px-4 py-12 md:px-8 md:py-16">
+      <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:gap-14">
 
-      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-16">
-
-        <div>
-
+        <div className="rounded-[1.75rem] border border-[#d7b590]/60 bg-[#fff7ee]/70 p-4 shadow-[0_20px_48px_rgba(74,43,22,0.11)]">
           <img
             src={
               listing.image ||
               "https://placehold.co/600x900"
             }
             alt={listing.title}
-            className="w-full rounded-3xl shadow-2xl border border-orange-100"
+            className="w-full rounded-[1.25rem] border border-[#e2c6a7] object-cover"
           />
         </div>
 
-        <div className="space-y-8">
+        <div className="space-y-7">
 
           <div>
 
-            <p className="uppercase tracking-[0.2em] text-xs font-bold text-[#c2784e] mb-3">
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#986543]">
               Community Marketplace
             </p>
 
-            <h1 className="text-5xl font-serif text-[#2d1e15] leading-tight">
+            <h1 className="font-serif text-4xl leading-tight text-[#2d1e15] md:text-5xl">
               {listing.title}
             </h1>
 
-            <p className="mt-4 text-xl text-[#6b4d3a]">
+            <p className="mt-3 text-lg text-[#6b4d3a] md:text-xl">
               by {listing.authors?.join(", ")}
             </p>
           </div>
 
-          <div className="flex items-center gap-4">
-
-            <span className="text-4xl font-bold text-[#c2784e]">
+          <div className="flex items-end justify-between rounded-3xl border border-[#d8b792]/55 bg-[#fff7ee]/70 p-5">
+            <span className="text-4xl font-semibold text-[#8a5a3b] md:text-5xl">
               ₹{listing.price}
             </span>
 
-            <span className="px-4 py-2 rounded-full bg-[#f3ebe2] text-[#6b4d3a]">
+            <span className="rounded-full border border-[#d4b18d] bg-[#fff3e4] px-3 py-1 text-sm text-[#6b4d3a]">
               {listing.condition}
             </span>
           </div>
 
-          <div className="flex flex-wrap gap-4 pt-4">
+          <div className="rounded-3xl border border-[#d8b792]/55 bg-[#fff7ee]/80 p-6">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#9a6744]">
+              Seller
+            </p>
+            <p className="mt-2 font-serif text-2xl text-[#2d1e15]">
+              {listing.seller_name || "Anonymous Reader"}
+            </p>
+            {listing.seller_bio && (
+              <p className="mt-2 text-sm leading-relaxed text-[#624938]">
+                {listing.seller_bio}
+              </p>
+            )}
+            {listing.notes && (
+              <p className="mt-4 text-sm leading-relaxed text-[#6f5241]">
+                {listing.notes}
+              </p>
+            )}
+          </div>
 
+          <div className="flex flex-wrap gap-2">
+            {listing.categories?.map((category) => (
+              <span
+                key={category}
+                className="rounded-full border border-[#d9b28b] bg-[#fff2e2] px-3 py-1 text-xs text-[#8b5d3e] md:text-sm"
+              >
+                {category}
+              </span>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-2">
             <button
               onClick={addToCart}
-              className="px-8 py-4 bg-[#3d2b1f] text-white rounded-2xl"
+              className="rounded-2xl bg-[#3d2b1f] px-7 py-3 text-sm font-medium text-[#fdf4ea] transition hover:bg-[#523a2a]"
             >
               Add to Cart
             </button>
 
+            <WishlistButton
+              item={{
+                id: listing.id,
+                title: listing.title,
+                authors: listing.authors ?? [],
+                image:
+                  listing.image ||
+                  "https://placehold.co/300x450",
+                price: listing.price,
+                condition: listing.condition,
+                source: "marketplace",
+                productType: listing.is_ebook
+                  ? "ebook"
+                  : "physical",
+              }}
+            />
+
             <button
               onClick={messageSeller}
               disabled={loadingMessage}
-              className="px-8 py-4 border border-[#3d2b1f]/20 rounded-2xl"
+              className="rounded-2xl border border-[#ba9168] bg-[#fff4e6] px-7 py-3 text-sm font-medium text-[#5b3c2b] transition hover:bg-[#f7e6d0]"
             >
               {loadingMessage
                 ? "Opening..."
@@ -363,7 +412,7 @@ export default function MarketplaceListingPage() {
 
             <button
               onClick={reportListing}
-              className="px-8 py-4 bg-red-100 text-red-700 rounded-2xl"
+              className="rounded-2xl border border-[#efc1b8] bg-[#fae7e2] px-7 py-3 text-sm font-medium text-[#9d4a3c]"
             >
               Report Listing
             </button>

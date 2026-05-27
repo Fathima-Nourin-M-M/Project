@@ -38,12 +38,17 @@ export default function RecommendedBooks() {
 
   const [books, setBooks] =
     useState<Product[]>([]);
+  const [isLoaded, setIsLoaded] =
+    useState(false);
 
   useEffect(() => {
 
     async function fetchRecommendations() {
 
-      if (!user) return;
+      if (!user) {
+        setIsLoaded(true);
+        return;
+      }
 
       /*
         USER PURCHASES
@@ -79,6 +84,7 @@ export default function RecommendedBooks() {
       if (error) {
 
         console.error(error);
+        setIsLoaded(true);
 
         return;
       }
@@ -202,100 +208,113 @@ export default function RecommendedBooks() {
             8
           )
         );
+        setIsLoaded(true);
 
         return;
       }
 
       setBooks(ranked);
+      setIsLoaded(true);
     }
 
     fetchRecommendations();
 
   }, [user]);
 
-  if (!books.length) {
-
-    return null;
-  }
-
   return (
-    <section className="mt-24">
-
+    <section>
       <div className="mb-10">
-
-        <p className="uppercase tracking-[0.2em] text-xs font-bold text-[#c2784e] mb-3">
-          Discovery Engine
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9b6842]">
+          Personalized Recommendations
         </p>
-
-        <h2 className="text-5xl font-serif text-[#2d1e15]">
-          Recommended For You
+        <h2 className="font-serif text-3xl text-[#2b1c14] md:text-4xl">
+          Picks for your shelf
         </h2>
-
-        <p className="mt-4 text-slate-600 text-lg">
-          Personalized recommendations
-          based on your interests
-          and purchases.
+        <p className="mt-3 max-w-2xl text-sm text-[#664c3c] md:text-base">
+          Suggestions based on your reading and purchases.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-
-        {books.map((book) => (
-
+      {!user ? (
+        <div className="rounded-3xl border border-[#d8b893]/55 bg-[#fff7ee]/70 p-8 text-[#5f4637]">
+          <p className="font-serif text-2xl text-[#2b1c14]">
+            Sign in for personal recommendations.
+          </p>
+          <p className="mt-2 text-sm">
+            We will tailor this shelf to your reading preferences.
+          </p>
           <Link
-            href={`/store/${book.id}`}
-            key={book.id}
-            className="bg-white rounded-3xl shadow-lg border border-orange-100 overflow-hidden hover:-translate-y-1 hover:shadow-2xl transition"
+            href="/login"
+            className="mt-4 inline-flex rounded-full bg-[#3d281d] px-5 py-2 text-sm font-medium text-[#fdf4ea]"
           >
+            Sign in
+          </Link>
+        </div>
+      ) : books.length > 0 ? (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {books.map((book) => (
+            <Link
+              href={`/store/${book.id}`}
+              key={book.id}
+              className="overflow-hidden rounded-3xl border border-[#d5b18c]/60 bg-[#fff8ef] shadow-[0_12px_32px_rgba(74,43,22,0.09)] transition hover:-translate-y-0.5 hover:shadow-[0_20px_40px_rgba(74,43,22,0.12)]"
+            >
+              <img
+                src={
+                  book.cover_image ||
+                  "https://placehold.co/300x450"
+                }
+                alt={book.title}
+                className="w-full aspect-[3/4] object-cover"
+              />
 
-            <img
-              src={
-                book.cover_image ||
-                "https://placehold.co/300x450"
-              }
-              alt={book.title}
-              className="w-full aspect-[3/4] object-cover"
-            />
-
-            <div className="p-5 space-y-4">
-
-              <div>
-
-                <h3 className="font-serif text-xl text-[#2d1e15]">
+              <div className="p-5 pt-4 space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {book.tags
+                    ?.slice(0, 3)
+                    .map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2 py-1 rounded-full border border-[#d9b28b] bg-[#fff2e2] text-[#8b5d3e] text-xs"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                </div>
+                <h3 className="font-serif text-xl text-[#2d1e15] leading-snug">
                   {book.title}
                 </h3>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8b5d3e] font-semibold text-base">
+                    ₹{book.price}
+                  </span>
+                  <span className="text-xs text-[#7a5a47] capitalize">
+                    {book.product_type}
+                  </span>
+                </div>
               </div>
-
-              {/* TAGS */}
-              <div className="flex flex-wrap gap-2">
-
-                {book.tags
-                  ?.slice(0, 3)
-                  .map((tag) => (
-
-                    <span
-                      key={tag}
-                      className="px-2 py-1 bg-orange-100 text-[#a35e36] rounded-full text-xs"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-              </div>
-
-              <div className="flex items-center justify-between">
-
-                <span className="text-[#c2784e] font-bold text-lg">
-                  ₹{book.price}
-                </span>
-
-                <span className="text-xs text-slate-500 capitalize">
-                  {book.product_type}
-                </span>
-              </div>
-            </div>
+            </Link>
+          ))}
+        </div>
+      ) : isLoaded ? (
+        <div className="rounded-3xl border border-[#d8b893]/55 bg-[#fff7ee]/70 p-8 text-[#5f4637]">
+          <p className="font-serif text-2xl text-[#2b1c14]">
+            We are learning your taste.
+          </p>
+          <p className="mt-2 text-sm">
+            Explore the store and these recommendations will become more personal.
+          </p>
+          <Link
+            href="/store"
+            className="mt-4 inline-flex rounded-full border border-[#b1835d] bg-[#fff3e4] px-5 py-2 text-sm font-medium text-[#583a2a]"
+          >
+            Visit store
           </Link>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <div className="rounded-3xl border border-[#d8b893]/55 bg-[#fff7ee]/70 p-8 text-[#5f4637]">
+          <p className="text-sm">Loading recommendations...</p>
+        </div>
+      )}
     </section>
   );
 }
